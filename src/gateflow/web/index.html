@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GateFlow Studio — Hard-Gated Adaptive Cascading</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --panel: #12192e;
+    --panel-2: #18213b;
+    --border: #253154;
+    --text: #e6ecff;
+    --muted: #93a4d0;
+    --accent: #5eead4;
+    --accent-2: #60a5fa;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --bad: #f87171;
+    --skip: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at top right, #162244 0%, var(--bg) 52%);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 64px; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 12px; margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+  }
+  h1 { margin: 0; font-size: 1.55rem; letter-spacing: -0.02em; }
+  h1 span { color: var(--accent); }
+  .subtitle { color: var(--muted); font-size: 0.92rem; margin: 4px 0 0; }
+  .pill-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    font-size: 0.78rem; padding: 4px 10px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--panel); color: var(--muted);
+  }
+  .grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px; margin-bottom: 18px;
+  }
+  .card h2 {
+    margin: 0 0 12px; font-size: 1.02rem; display: flex; justify-content: space-between; align-items: center;
+  }
+  textarea, select, input[type="number"] {
+    width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 9px; padding: 10px 12px; font: inherit; font-size: 0.93rem;
+  }
+  textarea { min-height: 82px; resize: vertical; }
+  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+  .checks { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 14px; font-size: 0.88rem; color: var(--muted); }
+  .checks label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  button {
+    cursor: pointer; border: 0; border-radius: 9px; padding: 9px 15px;
+    font: inherit; font-weight: 600; font-size: 0.9rem; transition: transform .08s, opacity .15s;
+  }
+  button:active { transform: scale(0.98); }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #06101c; }
+  .btn-secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .preset {
+    font-size: 0.78rem; padding: 4px 9px; border-radius: 7px; font-weight: 500;
+    background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
+  }
+  .preset:hover { color: var(--text); border-color: var(--accent-2); }
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+  @media (max-width: 600px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+  }
+  .kpi .label { font-size: 0.75rem; color: var(--muted); }
+  .kpi .val { font-size: 1.2rem; font-weight: 700; margin-top: 2px; }
+  .val.ok { color: var(--ok); } .val.warn { color: var(--warn); } .val.bad { color: var(--bad); }
+  .attempt {
+    border: 1px solid var(--border); background: var(--panel-2); border-radius: 10px;
+    padding: 10px 12px; margin-top: 8px;
+  }
+  .attempt.pass { border-left: 4px solid var(--ok); }
+  .attempt.fail { border-left: 4px solid var(--bad); }
+  .attempt.skip { border-left: 4px solid var(--skip); opacity: 0.9; }
+  .attempt-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 600; font-size: 0.9rem; }
+  .badge {
+    font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; font-weight: 700; text-transform: uppercase;
+  }
+  .b-pass { background: rgba(52,211,153,.15); color: var(--ok); }
+  .b-fail { background: rgba(248,113,113,.15); color: var(--bad); }
+  .b-skip { background: rgba(167,139,250,.18); color: var(--skip); }
+  .b-warn { background: rgba(251,191,36,.15); color: var(--warn); }
+  .meta { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+  .gates { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .gate {
+    font-size: 0.74rem; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--border);
+  }
+  .gate.hard-fail { border-color: var(--bad); color: var(--bad); background: rgba(248,113,113,.12); font-weight: 600; }
+  .gate.hard-ok { border-color: rgba(52,211,153,.35); color: var(--ok); }
+  .gate.soft { color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+  .bar-bg { background: var(--bg); border-radius: 999px; height: 9px; overflow: hidden; margin-top: 4px; }
+  .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+  .empty { color: var(--muted); font-size: 0.88rem; }
+  pre {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px; overflow-x: auto; font-size: 0.82rem; margin: 8px 0 0; white-space: pre-wrap;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1><span>GateFlow</span> Studio</h1>
+      <p class="subtitle">Hard-gated, adaptive model-cascading runtime — zero API keys required (simulated tiers + real HTTP adapters).</p>
+    </div>
+    <div class="pill-row">
+      <span class="pill">Two-Stage Hard Gates</span>
+      <span class="pill">Longest-Prefix Registry</span>
+      <span class="pill">Online Bandit Router</span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div>
+      <section class="card">
+        <h2>Try a Prompt</h2>
+        <div class="presets">
+          <button class="preset" data-preset="simple">Simple Q&amp;A</button>
+          <button class="preset" data-preset="json">Strict JSON</button>
+          <button class="preset" data-preset="tool">Tool Call</button>
+          <button class="preset" data-preset="code">Python Code</button>
+          <button class="preset" data-preset="reasoning">Hard Reasoning</button>
+        </div>
+        <textarea id="prompt" placeholder="Enter any prompt to watch GateFlow classify, route, gate, and escalate..."></textarea>
+        <div class="controls">
+          <div>
+            <label class="meta">Strategy</label>
+            <select id="strategy">
+              <option value="adaptive" selected>adaptive (learns &amp; skips hopeless drafts)</option>
+              <option value="speculative">speculative (classic cascade)</option>
+              <option value="direct">direct (complexity pre-route)</option>
+            </select>
+          </div>
+          <div>
+            <label class="meta">Budget Cap (USD, optional)</label>
+            <input id="budget" type="number" step="0.0005" min="0" placeholder="e.g. 0.002" />
+          </div>
+        </div>
+        <div class="checks">
+          <label><input type="checkbox" id="require_json" /> Enforce JSON schema hard gate</label>
+          <label><input type="checkbox" id="require_tool" /> Enforce tool-call hard gate</label>
+          <label><input type="checkbox" id="local_only" /> Local-only policy (Tier 0)</label>
+        </div>
+        <div class="btn-row">
+          <button class="btn-primary" id="runBtn">Run Prompt</button>
+          <button class="btn-secondary" id="benchBtn">Run 72-Task Benchmark</button>
+          <button class="btn-secondary" id="resetBtn">Reset Router Memory</button>
+        </div>
+      </section>
+
+      <section class="card" id="traceCard">
+        <h2>Decision Audit Trace <span id="domainBadge" class="badge b-warn" style="display:none"></span></h2>
+        <div id="traceArea" class="empty">Run a prompt above to inspect every model attempt, hard gate, and cost decision.</div>
+      </section>
+    </div>
+
+    <div>
+      <section class="card">
+        <h2>72-Task Benchmark Comparison</h2>
+        <div id="benchArea" class="empty">Click <strong>Run 72-Task Benchmark</strong> to compare Always Flagship vs Classic Cascade vs GateFlow Adaptive.</div>
+      </section>
+
+      <section class="card">
+        <h2>Learned Router Beliefs <span class="meta">per (domain, model)</span></h2>
+        <div id="routerArea" class="empty">No observations yet. As you run prompts, GateFlow updates Beta-smoothed pass rates and skips hopeless drafts.</div>
+      </section>
+
+      <section class="card">
+        <h2>Model Registry (Data-Driven)</h2>
+        <div id="registryArea" class="empty">Loading registry...</div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+const PRESETS = {
+  simple: { prompt: "What is the difference between TCP and UDP?", json: false, tool: false },
+  json: { prompt: "Extract summary, priority, and tags into valid JSON schema for this incident report.", json: true, tool: false },
+  tool: { prompt: "Search our internal docs for OAuth PKCE refresh token expiry limits.", json: false, tool: true },
+  code: { prompt: "Write a Python function for binary search with edge case handling and time complexity.", json: false, tool: false },
+  reasoning: { prompt: "Architect a multi-region rate limiter that must scale to 1000000 RPS with trade-offs, consensus failure modes, and threat model.", json: false, tool: false }
+};
+
+document.querySelectorAll(".preset").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const p = PRESETS[btn.dataset.preset];
+    document.getElementById("prompt").value = p.prompt;
+    document.getElementById("require_json").checked = p.json;
+    document.getElementById("require_tool").checked = p.tool;
+  });
+});
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+function renderTrace(r) {
+  const badge = document.getElementById("domainBadge");
+  badge.style.display = "inline-block";
+  badge.textContent = `${r.domain} · c=${r.complexity}`;
+
+  const kpis = `
+    <div class="kpi-row">
+      <div class="kpi"><div class="label">Final Model</div><div class="val" style="font-size:.95rem">${esc(r.final_model)}</div></div>
+      <div class="kpi"><div class="label">Savings</div><div class="val ok">${r.savings_pct.toFixed(1)}%</div></div>
+      <div class="kpi"><div class="label">Total Latency</div><div class="val">${r.total_latency_ms.toFixed(0)} ms</div></div>
+      <div class="kpi"><div class="label">Total Cost</div><div class="val">$${r.total_cost_usd.toFixed(5)}</div></div>
+    </div>
+  `;
+
+  const attempts = r.attempts.map(a => {
+    if (a.skipped) {
+      return `<div class="attempt skip">
+        <div class="attempt-top"><span>Step ${a.step}: ${esc(a.model_id)} (Tier ${a.tier})</span><span class="badge b-skip">Skipped</span></div>
+        <div class="meta">${esc(a.skip_reason)}</div>
+      </div>`;
+    }
+    const ok = a.validation && a.validation.passed;
+    const checks = (a.validation?.checks || []).map(c => {
+      if (c.kind === "hard") {
+        return `<span class="gate ${c.passed ? "hard-ok" : "hard-fail"}" title="${esc(c.reason)}">${c.passed ? "✓" : "✕"} HARD: ${esc(c.name)}</span>`;
+      }
+      return `<span class="gate soft" title="${esc(c.reason)}">${esc(c.name)}: ${Number(c.score).toFixed(2)}</span>`;
+    }).join("");
+
+    return `<div class="attempt ${ok ? "pass" : "fail"}">
+      <div class="attempt-top">
+        <span>Step ${a.step}: ${esc(a.model_id)} (Tier ${a.tier})</span>
+        <span class="badge ${ok ? "b-pass" : "b-fail"}">${ok ? "Passed" : "Rejected → Escalate"}</span>
+      </div>
+      <div class="meta">${a.latency_ms.toFixed(0)} ms · $${a.cost_usd.toFixed(5)} · ${a.input_tokens}/${a.output_tokens} tok — ${esc(a.validation?.summary || a.error || "")}</div>
+      <div class="gates">${checks}</div>
+    </div>`;
+  }).join("");
+
+  const policy = r.policy_note ? `<div class="meta" style="color:var(--warn);margin-top:8px">⚠ ${esc(r.policy_note)}</div>` : "";
+  const out = `<pre>${esc(r.text)}</pre>`;
+  document.getElementById("traceArea").innerHTML = kpis + attempts + policy + out;
+}
+
+function renderRouter(stats) {
+  const keys = Object.keys(stats || {});
+  if (!keys.length) {
+    document.getElementById("routerArea").innerHTML = `<div class="empty">No observations yet. Run a few prompts to watch pass rates update.</div>`;
+    return;
+  }
+  const rows = keys.map(k => {
+    const s = stats[k];
+    const [domain, model] = k.split("::");
+    const pct = Math.round(s.pass_rate * 100);
+    const color = pct < 40 ? "var(--bad)" : pct < 70 ? "var(--warn)" : "var(--ok)";
+    return `<tr>
+      <td>${esc(domain)}</td>
+      <td>${esc(model)}</td>
+      <td>${s.trials}</td>
+      <td style="width:110px"><span style="color:${color};font-weight:700">${pct}%</span><div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:${color}"></div></div></td>
+    </tr>`;
+  }).join("");
+  document.getElementById("routerArea").innerHTML = `<table><thead><tr><th>Domain</th><th>Model</th><th>Runs</th><th>Pass Rate</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function renderBench(data) {
+  const rows = data.results.map(r => `
+    <tr>
+      <td><strong>${esc(r.mode)}</strong><div class="meta">${r.total_model_calls} calls · ${r.skipped_drafts} drafts skipped</div></td>
+      <td>$${r.total_cost_usd.toFixed(5)}<div class="meta" style="color:var(--ok)">${r.savings_vs_flagship_pct > 0 ? "-" + r.savings_vs_flagship_pct + "%" : "baseline"}</div></td>
+      <td>${r.p50_latency_ms} / ${r.p95_latency_ms} ms</td>
+      <td>${r.pass_rate_pct}%</td>
+    </tr>
+  `).join("");
+  const maxCost = Math.max(...data.results.map(r => r.total_cost_usd), 0.0001);
+  const bars = data.results.map(r => {
+    const w = Math.max(4, Math.round((r.total_cost_usd / maxCost) * 100));
+    return `<div style="margin-top:9px">
+      <div class="meta" style="display:flex;justify-content:space-between"><span>${esc(r.mode)}</span><span>$${r.total_cost_usd.toFixed(5)} (${r.savings_vs_flagship_pct}% saved)</span></div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${w}%"></div></div>
+    </div>`;
+  }).join("");
+  document.getElementById("benchArea").innerHTML = `
+    <div class="meta" style="margin-bottom:8px">Workload: ${data.workload_size} tasks (2 passes across 6 domains, seed=${data.seed})</div>
+    <table><thead><tr><th>Mode</th><th>Total Cost</th><th>p50 / p95</th><th>Pass</th></tr></thead><tbody>${rows}</tbody></table>
+    <div style="margin-top:12px">${bars}</div>
+  `;
+}
+
+async function loadRegistry() {
+  const resp = await fetch("/api/registry");
+  const data = await resp.json();
+  const rows = data.models.map(m => `<tr>
+    <td>${esc(m.id)}${m.deprecated ? ' <span class="badge b-warn">Deprecated</span>' : ''}</td>
+    <td>T${m.tier}</td>
+    <td>$${m.output_cost_per_1m.toFixed(2)}/1M</td>
+    <td>${m.supports_temperature ? "temp ok" : "no temp"}</td>
+  </tr>`).join("");
+  document.getElementById("registryArea").innerHTML = `<table><thead><tr><th>Model</th><th>Tier</th><th>Out Cost</th><th>Caps</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+document.getElementById("runBtn").addEventListener("click", async () => {
+  const prompt = document.getElementById("prompt").value.trim() || PRESETS.json.prompt;
+  const resp = await fetch("/api/run", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      prompt,
+      strategy: document.getElementById("strategy").value,
+      budget_usd: document.getElementById("budget").value || null,
+      require_json: document.getElementById("require_json").checked,
+      require_tool: document.getElementById("require_tool").checked,
+      local_only: document.getElementById("local_only").checked
+    })
+  });
+  const data = await resp.json();
+  if (data.result) {
+    renderTrace(data.result);
+    renderRouter(data.router_stats);
+  }
+});
+
+document.getElementById("benchBtn").addEventListener("click", async () => {
+  document.getElementById("benchArea").innerHTML = `<div class="empty">Running 72-task benchmark...</div>`;
+  const resp = await fetch("/api/benchmark", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ seed: 42 })
+  });
+  renderBench(await resp.json());
+});
+
+document.getElementById("resetBtn").addEventListener("click", async () => {
+  await fetch("/api/reset", { method: "POST" });
+  renderRouter({});
+  document.getElementById("traceArea").innerHTML = `<div class="empty">Router memory cleared.</div>`;
+});
+
+document.getElementById("prompt").value = PRESETS.json.prompt;
+document.getElementById("require_json").checked = true;
+loadRegistry();
+fetch("/api/state").then(r => r.json()).then(d => renderRouter(d.router_stats));
+</script>
+</body>
+</html>
