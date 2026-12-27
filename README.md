@@ -64,7 +64,7 @@ Reproduce with `python -m gateflow bench --seed 42` (2 passes across 6 domains: 
 ## Quick Start
 
 ```bash
-git clone https://github.com/<your-username>/gateflow.git
+git clone https://github.com/anshikabhatt955/gateflow.git
 cd gateflow
 pip install -e .
 
